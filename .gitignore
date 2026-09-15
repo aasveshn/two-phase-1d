@@ -1,0 +1,8 @@
+run
+*.o
+*.d
+output/*
+!output/.gitkeep
+Vizualizer/
+Vizualizer2/
+output/
