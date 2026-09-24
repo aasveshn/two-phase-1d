@@ -149,3 +149,198 @@ void RiemanSolver::HLLC(const Mesh& mesh, const std::vector<StateW>& WL_in, cons
 
 
 
+
+void RiemanSolver::HLLC_split(const Mesh& mesh, const std::vector<StateW>& WL_in, const std::vector<StateW>& WR_in,  
+                         const Components& phases)
+{
+    unsigned int N = Flux.size();
+    std::vector<StateU>& flux = Flux;
+
+    #pragma omp parallel for schedule(static)
+    for(unsigned int i = 0; i < N; ++i)
+    {
+        int idx_L = mesh.Faces[i].Left_ID;
+        int idx_R = mesh.Faces[i].Right_ID;
+
+        StateW WL;
+        StateW WR;
+ 
+        if(idx_L == -1)
+        {
+            idx_L = idx_R;
+            WL = WL_in[idx_L];
+            WR = WL_in[idx_R];
+        } 
+        else if(idx_R == -1) 
+        {
+            idx_R = idx_L;
+            WR = WR_in[idx_R];
+            WL = WR_in[idx_L];
+        }
+        else
+        {
+            WL = WR_in[idx_L];
+            WR = WL_in[idx_R];
+        }
+
+        double a1L = WL.a1; double a2L = 1.0 - a1L;
+        double a1R = WR.a1; double a2R = 1.0 - a1R;
+
+        
+        // Phase 1 HLLC
+       
+        
+        {
+            double c1L = f_C(WL.P1, WL.ro1, phases.p1);
+            double c1R = f_C(WR.P1, WR.ro1, phases.p1);
+
+            double sL1 = std::min(WL.u1 - c1L, WR.u1 - c1R);
+            double sR1 = std::max(WL.u1 + c1L, WR.u1 + c1R);
+
+            
+            double num1 = WR.P1 - WL.P1 + WL.ro1 * WL.u1 * (sL1 - WL.u1) - WR.ro1 * WR.u1 * (sR1 - WR.u1);
+            double den1 = WL.ro1 * (sL1 - WL.u1) - WR.ro1 * (sR1 - WR.u1);
+            double sC1  = (std::abs(den1) > 1e-12) ? (num1 / den1) : 0.5 * (WL.u1 + WR.u1);
+
+            double e1L_int = e_P_ro(WL.P1, WL.ro1, phases.p1);
+            double E1L     = E(e1L_int, WL.u1);
+            double e1R_int = e_P_ro(WR.P1, WR.ro1, phases.p1);
+            double E1R     = E(e1R_int, WR.u1);
+
+           
+            double U1L[3] = { a1L * WL.ro1, 
+                              a1L * WL.ro1 * WL.u1, 
+                              a1L * WL.ro1 * E1L };
+
+            double U1R[3] = { a1R * WR.ro1, 
+                              a1R * WR.ro1 * WR.u1, 
+                              a1R * WR.ro1 * E1R };
+
+          
+            double F1L[3] = { U1L[1],
+                              U1L[1] * WL.u1 + a1L * WL.P1,
+                              (U1L[2] + a1L * WL.P1) * WL.u1 };
+
+            double F1R[3] = { U1R[1],
+                              U1R[1] * WR.u1 + a1R * WR.P1,
+                              (U1R[2] + a1R * WR.P1) * WR.u1 };
+
+            if (sL1 >= 0.0) 
+            {
+                flux[i][0] = F1L[0];
+                flux[i][1] = F1L[1];
+                flux[i][2] = F1L[2];
+            } 
+            else if (sL1 <= 0.0 && sC1 >= 0.0) 
+            {
+                double r_star_L = a1L * WL.ro1 * ((sL1 - WL.u1) / (sL1 - sC1));
+                double p_star_L = WL.P1 + WL.ro1 * (sL1 - WL.u1) * (sC1 - WL.u1);
+                double E_star_L = E1L + (sC1 - WL.u1) * (sC1 + WL.P1 / (WL.ro1 * (sL1 - WL.u1)));
+
+                double U1L_star[3] = { r_star_L, 
+                                       r_star_L * sC1, 
+                                       r_star_L * E_star_L };
+
+                flux[i][0] = F1L[0] + sL1 * (U1L_star[0] - U1L[0]);
+                flux[i][1] = F1L[1] + sL1 * (U1L_star[1] - U1L[1]);
+                flux[i][2] = F1L[2] + sL1 * (U1L_star[2] - U1L[2]);
+            } 
+            else if (sC1 <= 0.0 && sR1 >= 0.0) 
+            {
+                double r_star_R = a1R * WR.ro1 * ((sR1 - WR.u1) / (sR1 - sC1));
+                double p_star_R = WR.P1 + WR.ro1 * (sR1 - WR.u1) * (sC1 - WR.u1);
+                double E_star_R = E1R + (sC1 - WR.u1) * (sC1 + WR.P1 / (WR.ro1 * (sR1 - WR.u1)));
+
+                double U1R_star[3] = { r_star_R, 
+                                       r_star_R * sC1, 
+                                       r_star_R * E_star_R };
+
+                flux[i][0] = F1R[0] + sR1 * (U1R_star[0] - U1R[0]);
+                flux[i][1] = F1R[1] + sR1 * (U1R_star[1] - U1R[1]);
+                flux[i][2] = F1R[2] + sR1 * (U1R_star[2] - U1R[2]);
+            } 
+            else 
+            {
+                flux[i][0] = F1R[0];
+                flux[i][1] = F1R[1];
+                flux[i][2] = F1R[2];
+            }
+        }
+
+       
+        //Phase 2
+        
+        {
+            double c2L = f_C(WL.P2, WL.ro2, phases.p2);
+            double c2R = f_C(WR.P2, WR.ro2, phases.p2);
+
+            double sL2 = std::min(WL.u2 - c2L, WR.u2 - c2R);
+            double sR2 = std::max(WL.u2 + c2L, WR.u2 + c2R);
+
+           
+            double num2 = WR.P2 - WL.P2 + WL.ro2 * WL.u2 * (sL2 - WL.u2) - WR.ro2 * WR.u2 * (sR2 - WR.u2);
+            double den2 = WL.ro2 * (sL2 - WL.u2) - WR.ro2 * (sR2 - WR.u2);
+            double sC2  = (std::abs(den2) > 1e-12) ? (num2 / den2) : 0.5 * (WL.u2 + WR.u2);
+
+            double e2L_int = e_P_ro(WL.P2, WL.ro2, phases.p2);
+            double E2L     = E(e2L_int, WL.u2);
+            double e2R_int = e_P_ro(WR.P2, WR.ro2, phases.p2);
+            double E2R     = E(e2R_int, WR.u2);
+
+            double U2L[3] = { a2L * WL.ro2, 
+                              a2L * WL.ro2 * WL.u2, 
+                              a2L * WL.ro2 * E2L };
+
+            double U2R[3] = { a2R * WR.ro2, 
+                              a2R * WR.ro2 * WR.u2, 
+                              a2R * WR.ro2 * E2R };
+
+            double F2L[3] = { U2L[1],
+                              U2L[1] * WL.u2 + a2L * WL.P2,
+                              (U2L[2] + a2L * WL.P2) * WL.u2 };
+
+            double F2R[3] = { U2R[1],
+                              U2R[1] * WR.u2 + a2R * WR.P2,
+                              (U2R[2] + a2R * WR.P2) * WR.u2 };
+
+            if (sL2 >= 0.0) 
+            {
+                flux[i][3] = F2L[0];
+                flux[i][4] = F2L[1];
+                flux[i][5] = F2L[2];
+            } 
+            else if (sL2 <= 0.0 && sC2 >= 0.0) 
+            {
+                double r_star_L2 = a2L * WL.ro2 * ((sL2 - WL.u2) / (sL2 - sC2));
+                double E_star_L2 = E2L + (sC2 - WL.u2) * (sC2 + WL.P2 / (WL.ro2 * (sL2 - WL.u2)));
+
+                double U2L_star[3] = { r_star_L2, 
+                                       r_star_L2 * sC2, 
+                                       r_star_L2 * E_star_L2 };
+
+                flux[i][3] = F2L[0] + sL2 * (U2L_star[0] - U2L[0]);
+                flux[i][4] = F2L[1] + sL2 * (U2L_star[1] - U2L[1]);
+                flux[i][5] = F2L[2] + sL2 * (U2L_star[2] - U2L[2]);
+            } 
+            else if (sC2 <= 0.0 && sR2 >= 0.0) 
+            {
+                double r_star_R2 = a2R * WR.ro2 * ((sR2 - WR.u2) / (sR2 - sC2));
+                double E_star_R2 = E2R + (sC2 - WR.u2) * (sC2 + WR.P2 / (WR.ro2 * (sR2 - WR.u2)));
+
+                double U2R_star[3] = { r_star_R2, 
+                                       r_star_R2 * sC2, 
+                                       r_star_R2 * E_star_R2 };
+
+                flux[i][3] = F2R[0] + sR2 * (U2R_star[0] - U2R[0]);
+                flux[i][4] = F2R[1] + sR2 * (U2R_star[1] - U2R[1]);
+                flux[i][5] = F2R[2] + sR2 * (U2R_star[2] - U2R[2]);
+            } 
+            else 
+            {
+                flux[i][3] = F2R[0];
+                flux[i][4] = F2R[1];
+                flux[i][5] = F2R[2];
+            }
+        }
+    }
+};

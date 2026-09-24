@@ -25,6 +25,8 @@ public:
     RiemanSolver(unsigned int N);
     void HLLC(const Mesh& mesh, const std::vector<StateW>& WL_in, const std::vector<StateW>& WR_in,
                 const Components& phases);
+    void HLLC_split(const Mesh& mesh, const std::vector<StateW>& WL_in, const std::vector<StateW>& WR_in,
+                const Components& phases);
     const std::vector<StateU>& getFlux() const {return Flux;};
 
 };

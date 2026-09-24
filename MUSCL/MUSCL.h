@@ -28,6 +28,7 @@ public:
 private:
 
     StateW slopLimiter(const StateW& dL, const StateW& dR);
+    StateW slopLimiter2(const StateW& dL, const StateW& dR);
     StateW A_prod_W(const StateW& W, const StateW& WL, const StateW& WR, const Components& phases);
 };
 

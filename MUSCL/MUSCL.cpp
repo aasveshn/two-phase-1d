@@ -22,6 +22,25 @@ StateW MUSCL::slopLimiter(const StateW& dL, const StateW& dR)
     return result;
 }
 
+StateW MUSCL::slopLimiter2(const StateW& dL, const StateW& dR)
+{
+    StateW result;
+
+    for(int i = 0; i < 7; ++i)
+    {
+        double avg = 0.5 * (dL[i] + dR[i])*0.5;
+
+        if(dR[i] > 0)
+            result[i] = std::max(0.0, std::min({avg, 2.0*dL[i], 2.0*dR[i]}));
+        else
+            result[i] = std::min(0.0, std::max({avg, 2.0*dL[i], 2.0*dR[i]}));    
+    }
+
+    return result;
+}
+
+
+
 StateW MUSCL::A_prod_W(const StateW& W, const StateW& WL, const StateW& WR, const Components& phases)
 {
     StateW result;
@@ -94,7 +113,7 @@ void MUSCL::MUSCL_Operator(const Mesh& mesh, double dt, const Components& phases
             
         }
 
-        slope = slopLimiter(d_L, d_R);
+        slope = slopLimiter2(d_L, d_R);
         
         
 
