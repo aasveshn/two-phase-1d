@@ -135,3 +135,8 @@ inline double T_from_P(double P, double m1, double m2, const Components& comp)
     return 1.0 / (m1 * comp.p1.Cv*(comp.p1.gamma-1.0)/(P+comp.p1.P0) 
                 + m2 * comp.p2.Cv*(comp.p2.gamma-1.0)/(P+comp.p2.P0));
 }
+
+inline double T_P_S(double P, double S, const Phase& ph)
+{
+    return exp((S-ph.qs)/(ph.Cv*ph.gamma) + (ph.gamma-1)*(log(P+ph.P0))/ph.gamma);
+}

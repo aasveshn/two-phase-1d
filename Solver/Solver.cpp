@@ -117,6 +117,11 @@ void Solver::Solve()
         return;
     }
 
+    //double A0 = S_P_T(mesh.Cells[0].W.P1, T_ro_P(mesh.Cells[0].W.ro1, mesh.Cells[0].W.P1, phases.p1), phases.p1);
+    //double A1 = S_P_T(mesh.Cells[0].W.P1, T_ro_P(mesh.Cells[0].W.ro1, mesh.Cells[0].W.P1, phases.p1), phases.p1);
+
+
+
     
 
     while(time < t_end)
@@ -125,8 +130,32 @@ void Solver::Solve()
        //if(step % 2 == 0){
        //{RelaxationOp.Relax2();
         RelaxationOp.Relax2();
+        
+        // GU Left
+        mesh.Cells[0].W.u2 = 10;
+        mesh.Cells[0].W.u1 = 0;
+        mesh.Cells[0].W.a1 = 0.2;
+        mesh.Cells[0].W.P1 = mesh.Cells[0].W.P2 = mesh.Cells[1].W.P1;
+        mesh.Cells[0].W.ro1 = 1;
+        mesh.Cells[0].W.ro2 = 1000;
+        //Gu Right
+        mesh.Cells[mesh.Cells.size()-1].W.u2 = mesh.Cells[mesh.Cells.size()-2].W.u2;
+        mesh.Cells[mesh.Cells.size()-1].W.u1 = mesh.Cells[mesh.Cells.size()-2].W.u1;
+        mesh.Cells[mesh.Cells.size()-1].W.a1 = mesh.Cells[mesh.Cells.size()-2].W.a1;
+        mesh.Cells[mesh.Cells.size()-1].W.P1 = mesh.Cells[mesh.Cells.size()-1].W.P2 = 100000;
+        
+        mesh.Cells[mesh.Cells.size()-1].W.ro1 = mesh.Cells[mesh.Cells.size()-2].W.ro1;
+        mesh.Cells[mesh.Cells.size()-1].W.ro2 = mesh.Cells[mesh.Cells.size()-2].W.ro2;
+  
         HyperbolicOp.HyperbolicStep(dt);
-        RelaxationOp.Relax2();
+
+
+
+
+
+        
+        //RelaxationOp.Relax2();
+        
 
     //}
         /*else
@@ -188,9 +217,12 @@ void Solver::Solve()
 
         dt = compute_dt();
         ++step;
+        
         std::cout<<time<<" "<<step<<"\n";
         if(time + dt > t_end)
             dt = t_end - time;
+        //if(step == 5) 
+          //  break;
     
     }
 

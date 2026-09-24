@@ -24,20 +24,20 @@ void HyperbolicOperator::GodunovStep(double dt)
     const std::vector<StateU>& flux = rieamn.getFlux();
 
     #pragma omp parallel for schedule(static)
-    for(int i = 0; i < N; ++i)
+    for(int i = 1; i < N-1; ++i)
     {
         StateW& W = mesh.Cells[i].W;
         StateU U_prev(W, phases);
         StateU U_new;
         double UI = f_UI(W);
         double PI = f_PI(W); 
-        double da_1 = muscl.getW_R()[i].a1 - muscl.getW_L()[i].a1;
+        //double da_1 = muscl.getW_R()[i].a1 - muscl.getW_L()[i].a1;
        
-       /*double a1_face_R = (UI >= 0) ? muscl.getW_R()[i].a1 
+       double a1_face_R = (UI >= 0) ? muscl.getW_R()[i].a1 
                               : muscl.getW_L()[mesh.Faces[mesh.Cells[i].faces_ID[face_dirs[1]]].Right_ID].a1;
-double a1_face_L = (UI >= 0) ? muscl.getW_R()[mesh.Faces[mesh.Cells[i].faces_ID[face_dirs[0]]].Left_ID].a1 
+        double a1_face_L = (UI >= 0) ? muscl.getW_R()[mesh.Faces[mesh.Cells[i].faces_ID[face_dirs[0]]].Left_ID].a1 
                               : muscl.getW_L()[i].a1;
-double da_1 = a1_face_R - a1_face_L;*/
+        double da_1 = a1_face_R - a1_face_L;
 
         unsigned int face_L = mesh.Cells[i].faces_ID[face_dirs[0]] - k;
         unsigned int face_R = mesh.Cells[i].faces_ID[face_dirs[1]] - k;
@@ -45,12 +45,16 @@ double da_1 = a1_face_R - a1_face_L;*/
 
 
         U_new[0] = U_prev[0] - (dt/h) * (flux[face_R][0] - flux[face_L][0]);
-        U_new[1] = U_prev[1] - (dt/h) * ((flux[face_R][1] - flux[face_L][1]) - da_1 * PI);           
-        U_new[2] = U_prev[2] - (dt/h) * ((flux[face_R][2] - flux[face_L][2]) - da_1 * PI * UI);
+        U_new[1] = U_prev[1] - (dt/h) * ((flux[face_R][1] - flux[face_L][1]) - da_1 * PI ) + (9.81*U_prev[0]*dt);        
+        //U_new[1] = U_prev[1] - (dt/h) * ((flux[face_R][1] - flux[face_L][1]) - da_1 * PI );    
+        //U_new[2] = U_prev[2] - (dt/h) * ((flux[face_R][2] - flux[face_L][2]) - da_1 * PI * UI);
+        U_new[2] = U_prev[2] - (dt/h) * ((flux[face_R][2] - flux[face_L][2]) - da_1 * PI * UI) +(dt*U_prev[1]*9.81);
 
         U_new[3] = U_prev[3] - (dt/h) * (flux[face_R][3] - flux[face_L][3]);
-        U_new[4] = U_prev[4] - (dt/h) * ((flux[face_R][4] - flux[face_L][4]) + da_1 * PI);   
-        U_new[5] = U_prev[5] - (dt/h) * ((flux[face_R][5] - flux[face_L][5]) + da_1 * PI * UI);
+        U_new[4] = U_prev[4] - (dt/h) * ((flux[face_R][4] - flux[face_L][4]) + da_1 * PI ) +(9.81*U_prev[3]*dt);   
+        //U_new[4] = U_prev[4] - (dt/h) * ((flux[face_R][4] - flux[face_L][4]) + da_1 * PI );
+        //U_new[5] = U_prev[5] - (dt/h) * ((flux[face_R][5] - flux[face_L][5]) + da_1 * PI * UI);
+        U_new[5] = U_prev[5] - (dt/h) * ((flux[face_R][5] - flux[face_L][5]) + da_1 * PI * UI) +(dt*U_prev[4]*9.81);
 
         
         
@@ -62,8 +66,8 @@ double da_1 = a1_face_R - a1_face_L;*/
 
         W.a1 = a1_new;
 
-        if (W.a1 > 1.0)
-            std::cout<<"!!!!!!!!!!!!!!!!!!!!!!!!! \n";
+        //if (W.a1 > 1.0)
+           // std::cout<<"!!!!!!!!!!!!!!!!!!!!!!!!! \n";
     
         W.ro1 = U_new[0] / a1_new;
         W.u1 = U_new[1] / U_new[0];
@@ -78,13 +82,19 @@ double da_1 = a1_face_R - a1_face_L;*/
         double E2_new = U_new[5] / U_new[3];
         double e2_new = E2_new - 0.5 * (W.u2 * W.u2 );
         W.P2 = P_ro_e(W.ro2, e2_new, phases.p2);
+        
     }
+     //esh.Cells[0].W.u2 = 10;
+     //mesh.Cells[0].W.u1 = 0;
+     //mesh.Cells[0].W.a1 = 0.2;
+     
 }
    
 void HyperbolicOperator::HyperbolicStep(double dt)
 {
+    //mesh.Cells[0].W = StateW(a1L0, ro1L0, u1L0, P1L0, ro2L0, u2L0, P2L0);
     muscl.MUSCL_Operator(mesh, dt, phases);
-    rieamn.HLLC(mesh, muscl.getW_L(), muscl.getW_R(), phases);
+    rieamn.HLLC_split(mesh, muscl.getW_L(), muscl.getW_R(), phases);
     GodunovStep( dt);   
 } 
 

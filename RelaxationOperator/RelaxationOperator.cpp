@@ -12,7 +12,7 @@ RelaxationOperator::RelaxationOperator(Mesh& msh, const Components& comp) : mesh
     for(size_t i = 0; i < Tsat_curve.size(); ++i)
     {
 
-        Tsat_curve[i] = SolveTemperature(P_min + P_h*i, 450);
+       // Tsat_curve[i] = SolveTemperature(P_min + P_h*i, 450);
     }
         
     std::cout<<"The saturation curve calculation is done. \n";
@@ -661,16 +661,19 @@ const double PL0 = 2790000;
    // std::cout<<ro_P_T(1550000, 437.518, phases.p2)<< "\t" << ro_P_T(2790000, 464.699, phases.p2)<< "\t" <<ro_P_T(4340000, 488.173, phases.p2)<< "\n";
   
     #pragma omp parallel for schedule(dynamic)
-    for(size_t i = 0; i < mesh.Cells.size(); ++i)
+    for(size_t i = 1; i < mesh.Cells.size()-1; ++i)
     {
 
         
-        VelocityRelaxation(mesh.Cells[i]);
+        //VelocityRelaxation(mesh.Cells[i]);
         PressureRelaxation(mesh.Cells[i]);
+
+           
         //PressureTemperatureRelaxation(mesh.Cells[i]);
-        /*if(mesh.Cells[i].is_Interface())
-          PressureTemperatureRelaxation(mesh.Cells[i]);
-if(mesh.Cells[i].is_Interface()){
+        //if(mesh.Cells[i].is_Interface())
+          //PressureTemperatureRelaxation(mesh.Cells[i]);
+        /*
+        if(mesh.Cells[i].is_Interface()){
            double T = T_ro_P(mesh.Cells[i].W.ro1, mesh.Cells[i].W.P1, phases.p1);
             double Tsat = GetTsat(mesh.Cells[i].W.P1);
             if(T > Tsat)
@@ -679,4 +682,7 @@ if(mesh.Cells[i].is_Interface()){
            }  
         }*/
     }
+     //mesh.Cells[0].W.u2 = 10;
+     //mesh.Cells[0].W.u1 = 0;
+     //mesh.Cells[0].W.a1 = 0.2;
 }

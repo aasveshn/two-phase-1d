@@ -1,8 +1,10 @@
 run
 *.o
 *.d
+*.zip
 output/*
 !output/.gitkeep
 Vizualizer/
 Vizualizer2/
 output/
+output*/

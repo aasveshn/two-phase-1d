@@ -10,7 +10,7 @@
 
 int main()
 {
-	Mesh mesh(1250);
+	Mesh mesh(1000);
 	auto solver = std::make_unique<Solver>(mesh);
 	mesh.SetInitialCondidions();
 	solver -> Solve();

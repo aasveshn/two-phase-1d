@@ -3,7 +3,7 @@
 
 MUSCL::MUSCL(int N) : B(betta), W_L(N), W_R(N){};
 
-StateW MUSCL::slopLimiter(const StateW& dL, const StateW& dR)
+StateW MUSCL::slopLimiter1(const StateW& dL, const StateW& dR)
 {
     StateW result;
 
@@ -21,6 +21,28 @@ StateW MUSCL::slopLimiter(const StateW& dL, const StateW& dR)
 
     return result;
 }
+
+
+StateW MUSCL::slopLimiter2(const StateW& dL, const StateW& dR)
+{
+    StateW result;
+
+    for(int i = 0; i < 7; ++i)
+    {
+        if(dR[i] > 0)
+            result[i] = std::max({0.0, 
+                                  std::min(B*dL[i], dR[i]),
+                                  std::min(dL[i], B*dR[i])});
+        else
+            result[i] = std::min({0.0, 
+                                  std::max(B*dL[i], dR[i]),
+                                  std::max(dL[i], B*dR[i])});    
+    }
+
+    return result;
+}
+
+
 
 StateW MUSCL::A_prod_W(const StateW& W, const StateW& WL, const StateW& WR, const Components& phases)
 {
@@ -53,6 +75,9 @@ StateW MUSCL::A_prod_W(const StateW& W, const StateW& WL, const StateW& WR, cons
     return result;
 
 }
+
+
+
 
 void MUSCL::MUSCL_Operator(const Mesh& mesh, double dt, const Components& phases)
 {
@@ -94,7 +119,7 @@ void MUSCL::MUSCL_Operator(const Mesh& mesh, double dt, const Components& phases
             
         }
 
-        slope = slopLimiter(d_L, d_R);
+        slope = slopLimiter1(d_L, d_R);
         
         
 
@@ -109,11 +134,7 @@ void MUSCL::MUSCL_Operator(const Mesh& mesh, double dt, const Components& phases
 
         W_L[i] = W_L[i] - (0.5*dt/h) * AWprod;
         W_R[i] = W_R[i] - (0.5*dt/h) * AWprod;
-        
-    
-        
-       
-        
+         
     }
 
 }
