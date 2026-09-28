@@ -45,16 +45,16 @@ void HyperbolicOperator::GodunovStep(double dt)
 
 
         U_new[0] = U_prev[0] - (dt/h) * (flux[face_R][0] - flux[face_L][0]);
-        U_new[1] = U_prev[1] - (dt/h) * ((flux[face_R][1] - flux[face_L][1]) - da_1 * PI ) + (9.81*U_prev[0]*dt);        
+        U_new[1] = U_prev[1] - (dt/h) * ((flux[face_R][1] - flux[face_L][1]) - da_1 * PI ) ;        
         //U_new[1] = U_prev[1] - (dt/h) * ((flux[face_R][1] - flux[face_L][1]) - da_1 * PI );    
         //U_new[2] = U_prev[2] - (dt/h) * ((flux[face_R][2] - flux[face_L][2]) - da_1 * PI * UI);
-        U_new[2] = U_prev[2] - (dt/h) * ((flux[face_R][2] - flux[face_L][2]) - da_1 * PI * UI) +(dt*U_prev[1]*9.81);
+        U_new[2] = U_prev[2] - (dt/h) * ((flux[face_R][2] - flux[face_L][2]) - da_1 * PI * UI) ;
 
         U_new[3] = U_prev[3] - (dt/h) * (flux[face_R][3] - flux[face_L][3]);
-        U_new[4] = U_prev[4] - (dt/h) * ((flux[face_R][4] - flux[face_L][4]) + da_1 * PI ) +(9.81*U_prev[3]*dt);   
+        U_new[4] = U_prev[4] - (dt/h) * ((flux[face_R][4] - flux[face_L][4]) + da_1 * PI ) ;   
         //U_new[4] = U_prev[4] - (dt/h) * ((flux[face_R][4] - flux[face_L][4]) + da_1 * PI );
         //U_new[5] = U_prev[5] - (dt/h) * ((flux[face_R][5] - flux[face_L][5]) + da_1 * PI * UI);
-        U_new[5] = U_prev[5] - (dt/h) * ((flux[face_R][5] - flux[face_L][5]) + da_1 * PI * UI) +(dt*U_prev[4]*9.81);
+        U_new[5] = U_prev[5] - (dt/h) * ((flux[face_R][5] - flux[face_L][5]) + da_1 * PI * UI) ;
 
         
         

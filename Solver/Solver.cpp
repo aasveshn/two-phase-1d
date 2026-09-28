@@ -129,9 +129,10 @@ void Solver::Solve()
        
        //if(step % 2 == 0){
        //{RelaxationOp.Relax2();
-        RelaxationOp.Relax2();
+        //RelaxationOp.Relax2();
         
         // GU Left
+        /*
         mesh.Cells[0].W.u2 = 10;
         mesh.Cells[0].W.u1 = 0;
         mesh.Cells[0].W.a1 = 0.2;
@@ -145,7 +146,7 @@ void Solver::Solve()
         mesh.Cells[mesh.Cells.size()-1].W.P1 = mesh.Cells[mesh.Cells.size()-1].W.P2 = 100000;
         
         mesh.Cells[mesh.Cells.size()-1].W.ro1 = mesh.Cells[mesh.Cells.size()-2].W.ro1;
-        mesh.Cells[mesh.Cells.size()-1].W.ro2 = mesh.Cells[mesh.Cells.size()-2].W.ro2;
+        mesh.Cells[mesh.Cells.size()-1].W.ro2 = mesh.Cells[mesh.Cells.size()-2].W.ro2;*/
   
         HyperbolicOp.HyperbolicStep(dt);
 

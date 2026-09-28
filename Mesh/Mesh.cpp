@@ -42,7 +42,7 @@ Mesh::Mesh(size_t N)
 //Необходима реализация
 void Mesh::SetInitialCondidions()
 {
-    unsigned int discontinuity = 1;
+    unsigned int discontinuity = 79;
     //unsigned int discontinuity = 937;
     StateW stateL(a1L0, ro1L0, u1L0, P1L0, ro2L0, u2L0, P2L0);
     StateW stateR(a1R0, ro1R0, u1R0, P1R0, ro2R0, u2R0, P2R0);
