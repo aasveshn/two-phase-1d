@@ -42,6 +42,18 @@ double da_1 = a1_face_R - a1_face_L;*/
         unsigned int face_L = mesh.Cells[i].faces_ID[face_dirs[0]] - k;
         unsigned int face_R = mesh.Cells[i].faces_ID[face_dirs[1]] - k;
 
+        
+        double UI_L = (UI >= 0) ? f_UI(muscl.getW_R()[mesh.Faces[mesh.Cells[i].faces_ID[face_dirs[0]]].Left_ID])
+                              : f_UI(muscl.getW_L()[i]);
+        double PI_L = (UI >= 0) ? f_PI(muscl.getW_R()[mesh.Faces[mesh.Cells[i].faces_ID[face_dirs[0]]].Left_ID])
+                              : f_PI(muscl.getW_L()[i]);
+        double UI_R = (UI >= 0) ? f_UI(muscl.getW_R()[i]) 
+                              : f_UI(muscl.getW_L()[mesh.Faces[mesh.Cells[i].faces_ID[face_dirs[1]]].Right_ID]);
+        double PI_R = (UI >= 0) ? f_PI(muscl.getW_R()[i]) 
+                              : f_PI(muscl.getW_L()[mesh.Faces[mesh.Cells[i].faces_ID[face_dirs[1]]].Right_ID]);
+
+        //PI = PI_R - PI_R;
+
 
 
         U_new[0] = U_prev[0] - (dt/h) * (flux[face_R][0] - flux[face_L][0]);

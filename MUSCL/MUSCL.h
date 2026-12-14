@@ -29,6 +29,10 @@ private:
 
     StateW slopLimiter(const StateW& dL, const StateW& dR);
     StateW slopLimiter2(const StateW& dL, const StateW& dR);
+    StateW slopLimiterDelux(const StateW& dL, const StateW& dR, const StateW& W, const Components& phases);
     StateW A_prod_W(const StateW& W, const StateW& WL, const StateW& WR, const Components& phases);
+    constexpr double sign(double x) noexcept;
+
+
 };
 
